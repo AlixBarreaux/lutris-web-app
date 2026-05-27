@@ -35,3 +35,7 @@ public/*.png
 public/*.gif
 public/*.woff
 public/*.woff2
+# Tests
+dist/
+playwright-report/
+test-results/
