@@ -3,6 +3,7 @@ import 'bootstrap';
 import './admin-forms';
 import 'select2';
 import 'django-select2';
+import 'select2/dist/css/select2.css';
 import alertify from 'alertifyjs';
 import Cookies from 'js-cookie';
 import 'bootstrap-icons/font/bootstrap-icons.css';
