@@ -1,0 +1,24 @@
+services:
+  lutrisdb:
+    image: postgres:18
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: lutris
+      POSTGRES_USER: lutris
+      POSTGRES_PASSWORD: admin
+    volumes:
+      - postgresql:/var/lib/postgresql
+
+  lutriscache:
+    image: valkey/valkey:9
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - valkey:/data
+
+volumes:
+  postgresql:
+  valkey:
