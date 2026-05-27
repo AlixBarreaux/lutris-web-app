@@ -51,13 +51,16 @@ file::
 All subsequent examples assume this is set. If you'd rather be explicit,
 pass ``--env-file .env.local`` to each ``uv run`` invocation instead.
 
-To build the frontend assets (javascript and css files), you'll
-need Node and NPM available. If your distribution offers a version of
-Node that is too old, you can use NVM (https://github.com/creationix/nvm)
-to install a more recent version.
+Start the services (PostgreSQL and cache) with Docker or Podman::
 
-You can then build the frontend assets::
+    docker compose up -d
 
+To build the frontend assets (javascript and css files), you'll need Node
+and NPM available. The required Node version is pinned in ``.nvmrc``. If you
+use NVM (https://github.com/creationix/nvm), switch to the correct version
+before installing dependencies::
+
+    nvm use
     npm install
     npm run build
 
@@ -66,18 +69,28 @@ separate terminal::
 
     npm run watch
 
-Once your PostgreSQL database is configured (explained in the paragraph below),
-run the database migrations to populate the database with tables::
+If you want a database populated with real game data, download a snapshot
+from the Github releases page and restore it:
+https://github.com/lutris/website/releases
+
+::
+
+    # Install the PostgreSQL client tools if not already present
+    # Ubuntu / Debian
+    sudo apt install postgresql-client
+
+    tar -xJf lutrisdb-20240629.tar.xz
+    pg_restore -h localhost -p 5432 -U lutris -d lutris -F d /path/to/extracted-snapshot
+
+The default password is ``admin`` as defined in ``.env.local``.
+
+Run the database migrations::
 
     uv run ./manage.py migrate
 
 You can create a new admin user with the command::
 
     uv run ./manage.py createsuperuser
-
-Alternatively, if you want a database that is already populated with games,
-there are snapshots on the Github releases page:
-https://github.com/lutris/website/releases
 
 The installer scripting documentation is not shipped with the website but
 with the client, if you want to build the docs, you'll need to get the
@@ -96,34 +109,37 @@ Run the development server with::
 
     uv run make run
 
-Redis configuration
-===================
+Services configuration (Docker / Podman)
+=========================================
 
-The lutris websites uses Redis as a cache. Install with::
+The app requires PostgreSQL and a Redis-compatible cache to run. Both are
+defined in the ``docker-compose.yml`` at the repository root. Start them
+with::
 
-    docker run -d \
-        --name lutriscache \
-        --restart unless-stopped \
-        -p 6379:6379 \
-        redis:latest
+    docker compose up -d
 
+To stop the containers::
 
-Postgresql configuration
-========================
+    docker compose down
 
-You can get the same Postgres server used in the Docker setup by running the
-following command::
+To wipe all data and start fresh::
 
-    docker run -d \
-        --name lutrisdb \
-        --restart unless-stopped \
-        --shm-size 4gb \
-        -e POSTGRES_PASSWORD=admin \
-        -e POSTGRES_DB=lutris \
-        -e POSTGRES_USER=lutris \
-        -p 5432:5432 \
-        -v lutrisdb_backups:/backups \
-        postgres:18
+    docker compose down -v
+
+Cache
+-----
+
+The lutris website uses a Redis-compatible cache. The ``docker-compose.yml``
+uses Valkey_, an open-source Redis fork maintained by the Linux Foundation.
+It is a drop-in replacement for Redis and fully compatible with all existing
+Redis client libraries and configuration.
+
+.. _Valkey: https://valkey.io/
+
+PostgreSQL
+----------
+
+The ``docker-compose.yml`` runs PostgreSQL 18.
 
 Dropping all tables from the database::
 
@@ -156,21 +172,21 @@ a modern full-featured development environment.
 Prerequisite
 ------------
 
-Latest version of VSCode with [devcontainers](https://code.visualstudio.com/docs/devcontainers/containers) extension and
+Latest version of VSCode with `devcontainers <https://code.visualstudio.com/docs/devcontainers/containers>`_ extension and
 Docker installed on your system.
 
-After cloning the project choose the `Reopen in Container`` option from the VSCode menu.
+After cloning the project choose the ``Reopen in Container`` option from the VSCode menu.
 The bootstrap process will run automatically during the initial execution, encompassing all the steps mentioned in this
 tutorial.
 
 Reset devcontainers env
 -----------------------
 
-- From the menu, opt for the `Reopen Folder Locally` choice.
+- From the menu, opt for the ``Reopen Folder Locally`` choice.
 - Wait until all containers have been stopped, which may take up to 10 seconds.
-- Proceed to remove the SQL DB volume using the command:
+- Proceed to remove the SQL DB volume using the command::
 
     docker rm lutris-website_devcontainer_lutrisdb_1
     docker volume rm lutris-website_devcontainer_postgres_data
 
-- Finally, select the `Rebuild and Reopen in Container` option from the VSCode menu.
+- Finally, select the ``Rebuild and Reopen in Container`` option from the VSCode menu.

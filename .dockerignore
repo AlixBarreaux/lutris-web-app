@@ -2,5 +2,19 @@
 .git
 celerybeat-schedule
 media
-static
 node_modules
+static
+# Tests
+playwright-report
+test-results
+# Python
+__pycache__
+*.pyc
+*.pyo
+.venv
+# Editor
+.idea
+.vscode
+*.swp
+# OS
+.DS_Store
